@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="EightyFour — Compute where it counts" width="100%" />
+  <img src="assets/banner.svg" alt="EightyFour — Stop paying for wasted compute" width="100%" />
 </p>
 
 <p align="center">
@@ -303,6 +303,9 @@ Our first protocol run, on the old recipe: the dense baseline against the fixed-
 <br />
 
 <p align="center">
-  <img src="assets/lockup.svg" alt="EightyFour" height="36" /><br />
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="assets/lockup-dark.svg" />
+    <img src="assets/lockup.svg" alt="EightyFour" height="36" />
+  </picture><br />
   <sub>Independent LLM research · 2026 · <a href="https://eightyfour.pl">eightyfour.pl</a> · <a href="https://x.com/EightyFourAI">@EightyFourAI</a> · <a href="mailto:contact@eightyfour.pl">contact@eightyfour.pl</a></sub>
 </p>
