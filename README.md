@@ -77,7 +77,7 @@ Two days ago our model ran 1.41× slower per token than the public stack at 350M
   <img src="assets/generations-350m.svg" alt="350M less GPU time than the public stack: Arch v3.5 1.135x, v4.1a 1.137x, v4.1b 1.208x, v5b 1.269x, v5.0 1.314x, v5.0 on Blackwell 1.381x" width="100%" />
 </p>
 
-**350M, generation by generation.** Every step kept the copying probe intact and bought speed or tokens: 1.13× → 1.31× in two days on L40S, and 1.38× for the same model at the speed measured on Blackwell, with both stacks timed on that card.
+**350M, generation by generation.** Each step bought speed or tokens: 1.13× → 1.31× in two days on L40S. Long-range copying dipped once on the way (Arch v4.1b, 8.3% at 1,024 tokens back); Arch v5.0 leads the public stack at every distance. The same model reaches 1.38× at the speed measured on Blackwell, with both stacks timed on that card.
 
 **Killed at the gate.** Every 350M run has a hard loss gate at step 800 and a 12-second copying probe, and a run that loses long-range copying stops there even when it is faster. This wave the probe stopped six runs, among them two pruning variants that won on loss per dollar but lost up to 46 points of copying at 512 tokens, and a dynamic-compute variant that halved key-value recall. About $52 of GPU time saved.
 
