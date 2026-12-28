@@ -26,7 +26,7 @@ Training a language model is **a bill paid in GPU hours**. EightyFour looks for 
 
 We started by tuning recipes and optimizers. That road ran out at a ceiling of about 1.4×, so we now build **our own model architecture** and **our own GPU kernels**. Their internals stay private. The numbers don't: everything below is measured on leak-free validation tokens, in real GPU seconds on NVIDIA L40S and Blackwell, against the strongest 2026 public training stack and deeper FLOP-matched controls.
 
-Ideas are screened on a **30M-parameter proxy** and confirmed at **124M** and **350M parameters**, on FineWeb-Edu. The 1.7B class is next.
+Ideas are screened on a **30M-parameter proxy** and confirmed at **124M**, **350M** and **1.7B parameters**, on FineWeb-Edu.
 
 > Named for element 84: high specific density, in a very small package.
 
@@ -35,31 +35,51 @@ Ideas are screened on a **30M-parameter proxy** and confirmed at **124M** and **
 ## Where we stand
 
 <p align="center">
-  <img src="assets/status.svg" alt="1.31× less GPU time at 350M (1.38× on Blackwell), 1.19× at 124M, −0.202 at 16× overtraining, 2.55× fewer tokens than tuned AdamW at 30M" width="100%" />
+  <img src="assets/status.svg" alt="1.31× less GPU time at 1.7B, 1.38× at 350M on Blackwell, 1.19× at 124M, −0.202 at 16× overtraining at 30M" width="100%" />
 </p>
 
-**December 27, 2026. Cheaper at 30M, 124M and 350M, in real GPU seconds. Now on Blackwell.**
+**December 28, 2026. Cheaper at 30M, 124M, 350M and 1.7B, in real GPU seconds. 4 of 4 scales won.**
 
-178 training runs in. At **350M**, on the same 1.05B tokens, **EightyFour Arch v5.0** finishes at **2.985** against **3.059** for the public Muon stack: **1.52× fewer tokens and 1.31× less GPU time** on L40S, at just 15% of the Chinchilla budget. On an **NVIDIA RTX PRO 6000 Blackwell**, where the same code runs 2.12× faster, that becomes **1.38×**. It copies text from 512 tokens back at **85.9% vs 51.0%**, and recalls key-value pairs at **51.6% vs 28.1%**.
+182 training runs in. At **1.7B**, on one NVIDIA RTX PRO 6000 Blackwell and the same 1.05B tokens, **EightyFour Arch v5.2b** finishes at **2.893** against **2.908** for the 1.75B public Muon stack. It does it in **9.7 h instead of 11.8 h**, at 29.9K vs 24.6K tokens/s and with 25% fewer active parameters: **1.31× less GPU time**, at just 3% of the Chinchilla budget. LAMBADA perplexity drops from 74.3 to **60.7**, and key-value recall rises from 23.4% to **37.5%**.
 
-Two days ago our model ran 1.41× slower per token than the public stack at 350M. That tax is now 1.16× on L40S and 1.10× on Blackwell. At the 1.7B class it flips: ours already runs **16.2% faster per token** than the public stack, before any gain in tokens.
+It does not win everywhere. Copying a span from 1,024 tokens back trails, **10.7% vs 44.1%**, and the 4-task zero-shot average is 50.3% vs 50.8%, inside the noise of that eval. Long-range copying is the next target.
+
+At **350M**, Arch v5.0 reached **2.985** vs 3.059 (1.31× less GPU time on L40S, **1.38×** on Blackwell), and Arch v5.2b matched it at 2.984.
 
 | | Result |
 | :-- | :-- |
+| **1.7B, 1.05B tokens** | Arch v5.2b **2.893** vs 2.908: **1.31× less GPU time**, 9.7 h vs 11.8 h on Blackwell, 25% fewer active parameters |
 | **350M, 1.05B tokens** | Arch v5.0 **2.985** vs 3.059: **1.52× fewer tokens, 1.31× less GPU time** than the 2026 public Muon stack (**1.38×** on Blackwell) |
-| **Blackwell** | Ported with zero fixes: **2.12×** faster than L40S at 350M; at the 1.7B class **28.0K vs 24.1K** tokens/s against the public stack |
+| **Blackwell** | Ported with zero fixes: **2.12×** faster than L40S at 350M; at 1.7B **29.9K vs 24.6K** tokens/s over the full run |
 | **124M, Chinchilla budget** | Arch v3 **3.020** vs 3.126: ~**1.85× fewer tokens, 1.19× less GPU time** (1.25× with fusion pass 4) |
 | **30M proxy, 16× overtraining** | Arch v3 **3.234** vs 3.436 for an iso-GPU-time control and 3.387 for a deeper FLOP-matched control |
 | **30M proxy, standard budget** | Stack v3: ~**2.55× fewer tokens, 1.98× less GPU time** than tuned AdamW |
 | **Own kernels** | Kernels 1 and 3 and fusion passes 3 and 4 shipped, all verified on Blackwell; kernel 2 rejected at this scale |
 | **Noise floor** | Same seed repeats to **0.006** on the proxy. The public Muon stack's 3-seed spread is **0.0003** |
-| **Closed** | **37 directions**, many of them our own inventions |
+| **Closed** | **38 directions**: public recipes written up in full, our own variants as results only |
 | **Spend** | About **$307** on AWS (L40S, logged through Dec 25) plus ~23 Colab compute units |
-| **Next** | ⏳ Arch v5.3 live on Blackwell, then 1B–1.7B |
+| **Next** | ⏳ Long-range recall at 1.7B, screened at 124M first |
 
 <br />
 
 ## Results
+
+<p align="center">
+  <img src="assets/head-to-head-17b.svg" alt="1.7B validation loss on Blackwell: Arch v5.2b 2.8930 against 2.9082 for the 1.75B public Muon stack" width="100%" />
+</p>
+
+**1.7B, head to head on Blackwell.** Same data, seed, schedule and optimizer settings for both, pure BF16, full 10M-token validation. Arch v5.2b leads at every checkpoint and finishes 0.015 nats ahead, while running 21.7% faster: 1.08× fewer tokens and **1.31× less GPU time**.
+
+| Same checkpoints | Arch v5.2b · 1.7B | Public stack · 1.75B |
+| :-- | --: | --: |
+| LAMBADA perplexity (lower is better) | **60.7** | 74.3 |
+| PIQA | **64.6%** | 63.9% |
+| HellaSwag | **35.4%** | 35.2% |
+| ARC-Easy | 49.9% | **51.6%** |
+| WinoGrande | 51.2% | **52.3%** |
+| 16-pair key-value recall | **37.5%** | 23.4% |
+| Copying at 32 / 128 tokens back | **87.5% / 79.8%** | 75.7% / 75.2% |
+| Copying at 512 / 1,024 tokens back | 57.0% / 10.7% | **67.5% / 44.1%** |
 
 <p align="center">
   <img src="assets/head-to-head-350m.svg" alt="350M validation loss: Arch v5.0 2.9851 and Arch v3.5 2.9781 against 3.0586 for the public Muon stack" width="100%" />
@@ -79,7 +99,7 @@ Two days ago our model ran 1.41× slower per token than the public stack at 350M
 
 **350M, generation by generation.** Each step bought speed or tokens: 1.13× → 1.31× in two days on L40S. Long-range copying dipped once on the way (Arch v4.1b, 8.3% at 1,024 tokens back); Arch v5.0 leads the public stack at every distance. The same model reaches 1.38× at the speed measured on Blackwell, with both stacks timed on that card.
 
-**Killed at the gate.** Every 350M run has a hard loss gate at step 800 and a 12-second copying probe, and a run that loses long-range copying stops there even when it is faster. This wave the probe stopped six runs, among them two pruning variants that won on loss per dollar but lost up to 46 points of copying at 512 tokens, and a dynamic-compute variant that halved key-value recall. About $52 of GPU time saved.
+**Killed at the gate.** Every 350M run has a hard loss gate at step 800 and a 12-second recall probe, and a run that fails either stops there, even when it is faster or ahead on loss per dollar. This wave the gates stopped six internal variants and saved about $52 of GPU time.
 
 <p align="center">
   <img src="assets/growing-multiplier.svg" alt="124M validation loss: Arch v3 3.0197 and Arch v1 3.0720 against 3.1263 for the public Muon stack" width="100%" />
@@ -110,23 +130,25 @@ Two days ago our model ran 1.41× slower per token than the public stack at 350M
 ## Blackwell
 
 <p align="center">
-  <img src="assets/blackwell.svg" alt="Blackwell: 410 TFLOPS BF16, 766 TFLOPS FP8, kernels ported with zero fixes, 1.7B class 28.0K vs 24.1K tokens per second" width="100%" />
+  <img src="assets/blackwell.svg" alt="Blackwell: 410 TFLOPS BF16, 766 TFLOPS FP8, kernels ported with zero fixes, 1.7B verdict 2.893 vs 2.908 at 29.9K vs 24.6K tokens per second" width="100%" />
 </p>
 
 **Same code, new silicon.** We moved the whole stack to an AWS g7e.2xlarge: one NVIDIA RTX PRO 6000 Blackwell with 96 GB of GDDR7. Nothing was rewritten. Our own Triton kernels passed FP32 parity and full-graph compilation on the first try, with zero graph breaks. The verification took 18 minutes and cost about $1.
 
 <p align="center">
-  <img src="assets/blackwell-throughput.svg" alt="Tokens per second: public stack 47.6K to 95.9K and EightyFour 41.0K to 86.9K at 350M from L40S to Blackwell; at 1.7B class 28.0K vs 24.1K" width="100%" />
+  <img src="assets/blackwell-throughput.svg" alt="Tokens per second: public stack 47.6K to 95.9K and EightyFour 41.0K to 86.9K at 350M from L40S to Blackwell; at 1.7B 29.9K vs 24.6K over the full run" width="100%" />
 </p>
 
-**Tokens per second, one GPU.** At 350M our model gains 2.12× from the new card, the public stack 2.02×, so the per-token gap shrinks from 1.16× to 1.10× and the real-dollar win grows from 1.31× to **1.38×**. At the 1.7B class (full step, 524K batch, no activation checkpointing) ours runs **28.0K vs 24.1K** tokens/s in 51 of 96 GB: faster per token before any token efficiency counts.
+**Tokens per second, one GPU.** At 350M our model gains 2.12× from the new card, the public stack 2.02×, so the per-token gap shrinks from 1.16× to 1.10× and the real-dollar win grows from 1.31× to **1.38×**. At 1.7B, over the whole 1.05B-token run, ours averaged **29.9K vs 24.6K** tokens/s in slightly less memory (70.3 vs 70.6 GB): faster per token before any token efficiency counts.
 
-| Live on Blackwell | |
+| On Blackwell so far | |
 | :-- | :-- |
-| **Arch v5.3 · 350M** | One variable on top of Arch v5.0 + Kernel 3, **86.2K** tokens/s, gate at step 800 |
-| **Utilisation** | **44.5% MFU**, 222 TFLOPS sustained in real training, 52.6 of 96 GB |
+| **1.7B · Arch v5.2b, cooled** | **2.893** vs 2.908, 9.7 h vs 11.8 h: **1.31×** less GPU time |
+| **350M · Arch v5.2b, cooled** | **2.984** vs 3.059, ties Arch v5.0 at **1.38×** |
+| **Internal variants #37 and #38** | Behind Arch v5.0 at step 800, killed at the gate, ~$7 each |
+| **Utilisation** | **44.5% MFU** at 350M, 51.8% at 1.7B |
 | **Kernel 3, after 800 trained steps** | Loss with vs without the fused kernel: **3.5e-5** nats apart |
-| **Tokens per dollar** | **+17.2%** better than L40S for the same model, pure BF16, before any FP8 |
+| **FP8 training gate** | MXFP8 is not supported on sm_120 yet, so every run is pure BF16 |
 
 <br />
 
@@ -153,13 +175,13 @@ We write our own Triton kernels and GPU fusions. Their internals stay private. W
 
 ## Closed, and what closed them
 
-A negative result with a clean control tells us where not to spend the next GPU hour, so it gets published like a win.
+A negative result with a clean control tells us where not to spend the next GPU hour, so it gets published like a win. Public recipes are written up in full. Variants of our own architecture are listed by result only: loss, speed, cost and verdict.
 
 | # | Direction | What closed it |
 | --: | :-- | :-- |
 | 01 | **Adaptive MLP routing** · *original bet* | Loses at equal tokens and at equal GPU time on both seeds. Amdahl caps it near 1.25×. |
 | 02 | **Hybrid linear attention at 2K** · *original bet* | Slower to train (96K vs 133K tokens/s). Attention is only 9% of step time. Kept as a long-context option. |
-| 03 | **Persistent Delta Memory** · *original bet* | Needed 1.2× *more* exposures than the plain model to learn a fact. 0 of 192 writes landed on fact tokens. |
+| 03 | **Persistent Delta Memory** · *original bet* | Needed 1.2× *more* exposures than the plain model to learn a fact. |
 | 04 | **Cooldown-teacher distillation** · *original bet* | 0.24 nats worse on both seeds and 2.5× slower. |
 | 05 | **Ensembles and variance reduction** | −0.08 nats for 2× compute, against about −0.6 for 2× tokens. |
 | 06 | **Data selection judged on loss** | Documents learn almost uniformly; needs a downstream eval first. |
@@ -178,22 +200,23 @@ A negative result with a clean control tells us where not to spend the next GPU 
 | 19 | **Spectral denoising, sphere constraints** · *original bet* | Suppressing small singular modes hurts (+0.016). Norm-sphere variants lose up to +0.144. |
 | 20 | **Credit rotation (OCCR)** · *original bet* | Passed its math gate, then degraded training: +0.061 to +0.216. |
 | 21 | **Functional-drift transport for Muon** · *original bet* | Predicts the drift well, but every training variant loses +0.015 to +0.028 and runs 11% slower. |
-| 22 | **Sparse high-capacity routing, v1** · *original bet* | Trailed our dense architecture at 4× and 8× overtraining. Replaced by Arch v2. |
+| 22 | **Internal variant #22** | Behind our dense design at 4× and 8× overtraining, and slower. Killed early. |
 | 23 | **Kernel 2 for speed at 30M–124M** · *kernel* | −57% memory but −43% throughput on L40S. Fails the gate at this scale. |
-| 24 | **A wider, coarser variant at 30M** · *original bet* | Failed its 4× overtraining gate: +0.008 behind Arch v2 at the same wall-clock. |
+| 24 | **Internal variant #24** · 30M | +0.008 behind Arch v2 at equal wall clock on its 4× overtraining gate. Killed early. |
 | 25 | **Dual-stream residuals at small width** | −0.016 alone but 22% slower; on top of our stack +0.003 and 16% slower. Deferred to 350M–1B. |
 | 26 | **Auxiliary self-distillation head** | −0.005, inside the noise, at 6.5% lower throughput. Deferred to 700M and up. |
-| 27 | **Full-width variant of our next design** · *original bet* | Tied the compact version while running 9% slower with more memory. |
-| 28 | **Aggressive depth thinning at 30M** · *original bet* | +11% throughput but +0.050 loss: too shallow to learn copying. Gentler thinning stays open at 124M+. |
+| 27 | **Internal variant #27** | Tied the incumbent at 9% lower throughput and more memory. Net negative in dollars. |
+| 28 | **Internal variant #28** · 30M | +11% throughput, but +0.050 val loss and a failed recall gate. Net negative in dollars. |
 | 29 | **Trainable quadratic MLP activation** | +0.0016 worse at +0.16% speed. Fails both gates. |
 | 30 | **Variance reduction in the optimizer** | +0.0015 worse, with twice the optimizer state memory. |
-| 31 | **Four micro-tweaks** · *original bet* | All neutral or negative in real dollars. Closed together. |
-| 32 | **A 0.86× FLOPs variant of v3.5** · *original bet* | 32% faster per token, but missed its step-800 gate (3.3156 vs 3.310) when copying at 512 tokens fell to 14.0%. |
-| 33 | **Pruning our slowest component** · *original bet* | +8.8% speed, but copying at 512 tokens fell from 64.7% to 18.4%. Stopped at step 1,200. |
-| 34 | **Sparse, circuit-aware pruning** · *original bet* | Still 44 points of copying lost at 512 tokens. Kernel 3 got the speed with no loss instead. |
-| 35 | **Dynamic per-token compute at 350M** · *original bet* | 0.76× the FLOPs and faster per token than the public stack, but 3.337 at a 3.335 gate, with key-value recall halved. |
-| 36 | **Asymmetric compute allocation** · *original bet* | Two arms at 0.977× and 0.972× real dollars at step 800, with copying falling as capacity moved. |
-| 37 | **A 2× larger internal table** · *original bet* | +0.0056 behind Arch v5.0 at step 800, 3.4% slower and slower to learn copying. The current size is the optimum below 1B. |
+| 31 | **Internal variants #31**, four small changes | All neutral or negative in real dollars. Closed together. |
+| 32 | **Internal variant #32** · 350M | +32% throughput per token, but 3.3156 at a 3.310 gate and a failed recall gate. |
+| 33 | **Internal variant #33** · 350M | +8.8% throughput and +5.6% in dollars on loss alone, but a failed recall gate. Stopped at step 1,200. |
+| 34 | **Internal variant #34** · 350M | +4.5% in dollars on loss, failed the recall gate. Kernel 3 got the speed with no loss instead. |
+| 35 | **Internal variant #35** · 350M | 0.76× the FLOPs and faster per token than the public stack, but 3.337 at a 3.335 gate and a failed recall gate. |
+| 36 | **Internal variants #36**, two arms · 350M | 0.977× and 0.972× in dollars at step 800, below break-even. |
+| 37 | **Internal variant #37** · 350M | +0.0056 behind Arch v5.0 at step 800, 3.4% slower. Killed at the gate. |
+| 38 | **Internal variant #38** · 350M | +0.0107 behind Arch v5.0 at step 800. Killed at the gate, ~$7 saved. |
 
 <br />
 
@@ -228,11 +251,11 @@ The hybrid keeps a full attention cache in only 3 of its 12 layers, so its decod
   <img src="assets/roadmap.svg" alt="Roadmap" width="100%" />
 </p>
 
-**1B and beyond, on Blackwell.** The per-token tax at 350M is down from 1.41× to 1.10× on Blackwell, and at the 1.7B class our model is already faster per token than the public stack. 96 GB fits it without activation checkpointing, so the next scale runs there.
+**Long memory at 1.7B.** Four scales, four wins in real GPU seconds. The one place the 1.7B model clearly trails is copying from far back: 10.7% vs 44.1% at 1,024 tokens. The next design targets that without giving up the speed.
 
-- **Arch v5.3 at 350M.** Running now on Blackwell at 86.2K tokens/s, gate at step 800, then a cooled verdict against 3.0586 (public stack) and 2.9851 (Arch v5.0).
-- **1B–1.7B scale-up on Blackwell.** Already 0.86× the public stack's wall clock per token at the 1.7B class.
-- **FP8 training probe.** 766 vs 410 TFLOPS on Blackwell, only through the four-point gate.
+- **124M probes.** Running now: screening fixes for long-range copying on the cheap scale first.
+- **1.7B head-to-head, round two.** Queued: the winning probe against the same 2.908 anchor.
+- **FP8 training.** Planned once the software stack supports it on sm_120; only through the four-point gate.
 - **Long context.** 16K–64K training, with a dedicated kernel once we open it.
 
 <br />
